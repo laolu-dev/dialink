@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iconsax/iconsax.dart';
 
 import 'package:dialink/src/app/theme/app_themes.dart';
 import 'package:dialink/src/app/theme/theme_builder.dart';
@@ -105,5 +106,28 @@ void main() {
     final relationship = tester.getTopLeft(find.text('Relationship'));
     expect(relationship.dy, greaterThan(phone.dy));
     expect(relationship.dx, phone.dx);
+  });
+
+  testWidgets('the gender arrow and the calendar icon sit alike', (
+    tester,
+  ) async {
+    await _pump(tester);
+    Rect field(Finder icon) => tester.getRect(
+      find.ancestor(of: icon, matching: find.byType(InputDecorator)).first,
+    );
+    final arrow = find.byIcon(Iconsax.arrow_down_1);
+    final calendar = find.byIcon(Iconsax.calendar_1);
+    // Each centred in its own field, the same size and inset.
+    for (final icon in [arrow, calendar]) {
+      expect(
+        tester.getRect(icon).center.dy,
+        moreOrLessEquals(field(icon).center.dy),
+      );
+    }
+    expect(tester.getSize(arrow), tester.getSize(calendar));
+    expect(
+      field(arrow).right - tester.getRect(arrow).right,
+      field(calendar).right - tester.getRect(calendar).right,
+    );
   });
 }

@@ -130,8 +130,11 @@ ThemeData buildTheme(
       style: FilledButton.styleFrom(
         backgroundColor: p.primary,
         foregroundColor: p.onPrimary,
-        disabledBackgroundColor: p.primary.withValues(alpha: .4),
-        disabledForegroundColor: p.onPrimary,
+        // Neutral, with the muted text colour: a disabled button often says
+        // what to do next ("Pick a time"), so its label must stay readable.
+        // Faded primary left it near 2:1 in several themes.
+        disabledBackgroundColor: p.muted.withValues(alpha: .16),
+        disabledForegroundColor: p.muted,
         minimumSize: buttonSize,
         shape: stadium,
         textStyle: buttonText,

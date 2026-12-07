@@ -30,22 +30,24 @@ class AppDropdown extends StatelessWidget {
             Text(label, style: context.textTheme.labelLarge),
             DropdownMenu<String>(
               expandedInsets: EdgeInsets.zero,
-              hintText: hint,
               controller: controller,
               textStyle: context.textTheme.bodyLarge,
-              // Material's menu has its own grey field, made 56 dp tall by its
-              // 48 dp arrow button. Use the app's field, and let the arrow sit
-              // at 40 dp: the whole field is the tap target, so it matches the
-              // text fields around it.
-              inputDecorationTheme: Theme.of(context).inputDecorationTheme
-                  .copyWith(
-                    suffixIconConstraints: const BoxConstraints.tightFor(
-                      width: 40,
-                      height: 40,
-                    ),
-                  ),
-              trailingIcon: const Icon(Iconsax.arrow_down_1),
-              selectedTrailingIcon: const Icon(Iconsax.arrow_up_2),
+              // Material's menu has its own grey field, and an arrow button
+              // that sits low when the app's field squeezes it. Use the app's
+              // field with a plain arrow: the whole field is the tap target,
+              // as on the Date of birth field it often sits beside.
+              inputDecorationTheme: Theme.of(context).inputDecorationTheme,
+              decorationBuilder: (context, menu) => InputDecoration(
+                hintText: hint,
+                suffixIconConstraints: const BoxConstraints.tightFor(
+                  width: 40,
+                  height: 40,
+                ),
+                suffixIcon: Icon(
+                  menu.isOpen ? Iconsax.arrow_up_2 : Iconsax.arrow_down_1,
+                  size: 20,
+                ),
+              ),
               dropdownMenuEntries: [
                 for (final option in options)
                   DropdownMenuEntry<String>(value: option, label: option),
