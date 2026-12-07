@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:dialink/src/app/theme/app_palette.dart';
+import 'package:dialink/src/shared/widgets/skeleton.dart';
 
-/// The main action of a screen, full width. Shows a spinner while [loading].
+/// The main action of a screen, full width. While [loading], a shimmer
+/// sweeps across its label, as on the app's other loading states.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -25,13 +27,11 @@ class PrimaryButton extends StatelessWidget {
       child: FilledButton(
         onPressed: loading ? () {} : onPressed,
         child: loading
-            ? SizedBox.square(
-                dimension: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: p.onPrimary,
-                  semanticsLabel: '$label in progress',
-                ),
+            ? Shimmer(
+                label: '$label in progress',
+                base: p.onPrimary.withValues(alpha: .55),
+                highlight: p.onPrimary,
+                child: _Label(label: label, icon: icon),
               )
             : _Label(label: label, icon: icon),
       ),
