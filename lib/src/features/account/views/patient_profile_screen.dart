@@ -269,16 +269,22 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
                   dob.value = date;
                 }
               },
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  suffixIcon: Icon(Iconsax.calendar_1, size: 20),
-                ),
-                child: ValueListenableBuilder(
-                  valueListenable: dob,
-                  builder: (context, date, _) => Text(
-                    date == null
-                        ? "Select"
-                        : DateFormat('d MMMM y').format(date),
+              // The same field, hint and arrow size as the Gender menu
+              // beside it, so the two read as a pair.
+              child: ValueListenableBuilder(
+                valueListenable: dob,
+                builder: (context, date, _) => InputDecorator(
+                  isEmpty: date == null,
+                  decoration: const InputDecoration(
+                    hintText: "Select",
+                    suffixIconConstraints: BoxConstraints.tightFor(
+                      width: 40,
+                      height: 40,
+                    ),
+                    suffixIcon: Icon(Iconsax.calendar_1, size: 20),
+                  ),
+                  child: Text(
+                    date == null ? "" : DateFormat('d MMMM y').format(date),
                     style: context.textTheme.bodyLarge,
                   ),
                 ),
