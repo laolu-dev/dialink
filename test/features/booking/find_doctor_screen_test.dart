@@ -144,4 +144,22 @@ void main() {
     expect(find.text('Dr. Kemi Bello'), findsOneWidget);
     expect(find.bySemanticsLabel('Filters, 1 on'), findsOneWidget);
   });
+
+  testWidgets('each doctor card is read as one button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester);
+
+    expect(
+      tester.getSemantics(find.text('Dr. Tolu Ade')),
+      matchesSemantics(
+        label: "Dr. Tolu Ade\nGeneral practice",
+        hint: 'See available times',
+        isButton: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+        isFocusable: true,
+      ),
+    );
+    semantics.dispose();
+  });
 }
