@@ -10,7 +10,9 @@ import 'package:dialink/src/core/utils/extensions.dart';
 import 'package:dialink/src/data/doctors/doctor_repository.dart';
 import 'package:dialink/src/data/doctors/models/provider_model.dart';
 import 'package:dialink/src/features/booking/widgets/slot_picker.dart';
+import 'package:dialink/src/shared/utils/announce.dart';
 import 'package:dialink/src/shared/utils/keyboard.dart';
+import 'package:dialink/src/shared/utils/toasts.dart';
 import 'package:dialink/src/shared/widgets/app_surface.dart';
 import 'package:dialink/src/shared/widgets/buttons.dart';
 import 'package:dialink/src/shared/widgets/headers.dart';
@@ -181,12 +183,21 @@ class _FindDoctorScreenState extends ConsumerState<FindDoctorScreen> {
                   itemBuilder: (context, index) {
                     if (index == providers.length) {
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(
-                          "Showing the first ${providers.length}. "
-                          "Search by name or filter by specialty to narrow it down.",
-                          textAlign: TextAlign.center,
-                          style: context.textTheme.bodySmall,
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Column(
+                          spacing: 10,
+                          children: [
+                            Text(
+                              "Showing ${providers.length} of ${page.total}",
+                              textAlign: TextAlign.center,
+                              style: context.textTheme.bodySmall,
+                            ),
+                            SecondaryButton(
+                              label: "Show more doctors",
+                              loading: page.loadingMore,
+                              onPressed: () => _showMore(page.items.length),
+                            ),
+                          ],
                         ),
                       );
                     }
@@ -260,6 +271,21 @@ class _FindDoctorScreenState extends ConsumerState<FindDoctorScreen> {
       if (specialty.toLowerCase().contains(needle)) return specialty;
     }
     return null;
+  }
+
+  /// Loads the next page, then says how many were added, since a screen
+  /// reader user's focus stays on the button below them.
+  Future<void> _showMore(int before) async {
+    final search = searchProvidersProvider(name: _name, specialty: _specialty);
+    final loaded = await ref.read(search.notifier).loadMore();
+    if (!mounted) return;
+    if (!loaded) {
+      return Toasts.error("Couldn't load more doctors. Try again.");
+    }
+    final added = (ref.read(search).value?.items.length ?? before) - before;
+    if (added > 0) {
+      announce(context, "$added more ${added == 1 ? "doctor" : "doctors"}");
+    }
   }
 
   Future<void> _openFilters() async {

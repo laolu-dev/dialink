@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dialink/src/app/theme/app_themes.dart';
 import 'package:dialink/src/app/theme/theme_builder.dart';
+import 'package:dialink/src/core/network/api_exception.dart';
 import 'package:dialink/src/core/network/page_response.dart';
 import 'package:dialink/src/core/network/result.dart';
 import 'package:dialink/src/data/doctors/doctor_repository.dart';
@@ -28,7 +29,15 @@ final _doctors = [
 
 /// Filters like the API: both optional, case-insensitive, match anywhere.
 class _Doctors extends DoctorRepository {
-  _Doctors() : super(Dio());
+  _Doctors([this.doctors = _initialDoctors]) : super(Dio());
+
+  static const _initialDoctors = <ProviderModel>[];
+
+  /// Searched instead of the three above when not empty.
+  final List<ProviderModel> doctors;
+
+  /// When set, a request for a later page fails.
+  bool failMore = false;
 
   final searches = <({String? name, String? specialty})>[];
 
@@ -49,23 +58,26 @@ class _Doctors extends DoctorRepository {
         part == null ||
         part.isEmpty ||
         value.toLowerCase().contains(part.toLowerCase());
-    final items = [
-      for (final d in _doctors)
+    if (page > 0 && failMore) {
+      return const Failure(ClientException(message: 'Network down'));
+    }
+    final all = [
+      for (final d in doctors.isEmpty ? _doctors : doctors)
         if (has(d.name, name) && has(d.specialty, specialty)) d,
     ];
     return Success(
       PageResponse(
-        items: items,
-        page: 0,
+        items: all.skip(page * size).take(size).toList(),
+        page: page,
         size: size,
-        totalElements: items.length,
+        totalElements: all.length,
       ),
     );
   }
 }
 
-Future<_Doctors> _pump(WidgetTester tester) async {
-  final doctors = _Doctors();
+Future<_Doctors> _pump(WidgetTester tester, [_Doctors? repo]) async {
+  final doctors = repo ?? _Doctors();
   await tester.binding.setSurfaceSize(const Size(390, 844));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
@@ -161,5 +173,60 @@ void main() {
       ),
     );
     semantics.dispose();
+  });
+
+  testWidgets('"Show more doctors" adds the next page until all are shown', (
+    tester,
+  ) async {
+    final many = [
+      for (var i = 0; i < 45; i++)
+        _doctor('Doctor', i.toString().padLeft(2, '0'), 'Paediatrics'),
+    ];
+    await _pump(tester, _Doctors(many));
+
+    final list = find.byType(Scrollable).last;
+    final more = find.text('Show more doctors');
+    await tester.scrollUntilVisible(more, 300, scrollable: list);
+    expect(find.text('Showing 20 of 45'), findsOneWidget);
+
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(more, 300, scrollable: list);
+    expect(find.text('Showing 40 of 45'), findsOneWidget);
+
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Dr. Doctor 44'),
+      300,
+      scrollable: list,
+    );
+    expect(more, findsNothing);
+  });
+
+  test('a page that fails to load keeps the list and allows a retry', () async {
+    final repo = _Doctors([
+      for (var i = 0; i < 25; i++) _doctor('Doctor', '$i', 'Paediatrics'),
+    ])..failMore = true;
+    final container = ProviderContainer(
+      overrides: [doctorRepoProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+    final search = searchProvidersProvider();
+    final sub = container.listen(search, (_, _) {});
+    addTearDown(sub.close);
+
+    await container.read(search.future);
+    expect(await container.read(search.notifier).loadMore(), isFalse);
+    var state = container.read(search).value!;
+    expect(state.items, hasLength(20));
+    expect(state.loadingMore, isFalse);
+    expect(state.hasMore, isTrue);
+
+    repo.failMore = false;
+    expect(await container.read(search.notifier).loadMore(), isTrue);
+    state = container.read(search).value!;
+    expect(state.items, hasLength(25));
+    expect(state.hasMore, isFalse);
   });
 }

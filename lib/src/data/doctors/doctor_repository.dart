@@ -87,26 +87,109 @@ Future<List<String>> specialties(Ref ref) async {
   return result.fold((specialties) => specialties, (error) => throw error);
 }
 
-/// The first 50 matches; [PageResponse.hasMore] says whether there are more.
+/// Doctors matching a search, loaded a page at a time.
+class ProviderSearch {
+  const ProviderSearch({
+    required this.items,
+    required this.total,
+    required this.hasMore,
+    this.loadingMore = false,
+  });
+
+  final List<ProviderModel> items;
+
+  /// How many doctors match in all, as the server counts them.
+  final int total;
+  final bool hasMore;
+  final bool loadingMore;
+
+  ProviderSearch copyWith({bool? loadingMore}) => ProviderSearch(
+    items: items,
+    total: total,
+    hasMore: hasMore,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
+}
+
+/// Doctors matching [name] and [specialty], [pageSize] at a time.
 ///
 /// A new query is a new provider; the old one is disposed and its request
 /// cancelled.
 @riverpod
-Future<PageResponse<ProviderModel>> searchProviders(
-  Ref ref, {
-  String? name,
-  String? specialty,
-}) async {
-  final cancelToken = ref.cancelToken();
-  final result = await ref
-      .watch(doctorRepoProvider)
-      .searchProviders(
-        name: name,
-        specialty: specialty,
-        size: 50,
-        cancelToken: cancelToken,
+class SearchProviders extends _$SearchProviders {
+  static const pageSize = 20;
+
+  int _page = 0;
+
+  /// Bumped on every rebuild, so a page that arrives after a refresh is
+  /// dropped instead of being added to the fresh list.
+  int _generation = 0;
+
+  @override
+  Future<ProviderSearch> build({String? name, String? specialty}) async {
+    ref.watch(doctorRepoProvider);
+    ++_generation;
+    _page = 0;
+    final first = await _fetch(0, cancelToken: ref.cancelToken());
+    return ProviderSearch(
+      items: first.items,
+      total: first.totalElements,
+      hasMore: first.hasMore,
+    );
+  }
+
+  /// Adds the next page. Returns false if it failed; what is shown is kept.
+  Future<bool> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || current.loadingMore) {
+      return true;
+    }
+
+    final generation = _generation;
+    state = AsyncData(current.copyWith(loadingMore: true));
+    try {
+      final next = await _fetch(_page + 1);
+      // A retry or refresh replaced this list while the page loaded.
+      if (!ref.mounted || generation != _generation) return true;
+
+      _page++;
+      // Pages are offsets into a list that can change between requests, so
+      // a doctor can appear twice; keep one.
+      final byId = {
+        for (final doctor in [...current.items, ...next.items])
+          doctor.id: doctor,
+      };
+      state = AsyncData(
+        ProviderSearch(
+          items: byId.values.toList(),
+          total: next.totalElements,
+          hasMore: next.hasMore,
+        ),
       );
-  return result.fold((page) => page, (error) => throw error);
+      return true;
+    } catch (_) {
+      if (ref.mounted && generation == _generation) {
+        state = AsyncData(current.copyWith(loadingMore: false));
+      }
+      return false;
+    }
+  }
+
+  Future<PageResponse<ProviderModel>> _fetch(
+    int page, {
+    CancelToken? cancelToken,
+  }) async {
+    final result = await ref
+        .read(doctorRepoProvider)
+        .searchProviders(
+          name: name,
+          specialty: specialty,
+          page: page,
+          size: pageSize,
+          cancelToken: cancelToken,
+        );
+    return result.fold((page) => page, (error) => throw error);
+  }
 }
 
 /// Providers rarely change, and their time zone is needed to show every
