@@ -61,4 +61,60 @@ void main() {
     expect(container.read(onboardingSeenProvider), isTrue);
     expect(preferences.getBool('dialink.onboardingSeen'), isTrue);
   });
+
+  Future<void> pumpAt(WidgetTester tester, Size size, double textScale) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [preferencesProvider.overrideWithValue(preferences)],
+        child: MaterialApp(
+          theme: buildTheme(AppThemeId.clinical, Brightness.light),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: const OnboardingScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the illustration shrinks as text grows, then gives way', (
+    tester,
+  ) async {
+    double artHeight() => tester.getSize(find.byType(SvgPicture)).height;
+
+    await pumpAt(tester, const Size(390, 844), 1);
+    final normal = artHeight();
+
+    await pumpAt(tester, const Size(390, 844), 1.5);
+    expect(artHeight(), lessThan(normal));
+
+    // A small phone at double text: no room left for it.
+    await pumpAt(tester, const Size(320, 568), 2);
+    expect(find.byType(SvgPicture), findsNothing);
+    expect(find.text("Find the right doctor"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a small phone at large text the page scrolls to the end', (
+    tester,
+  ) async {
+    await pumpAt(tester, const Size(320, 568), 2);
+    expect(tester.takeException(), isNull);
+
+    final body = find.textContaining("Search by name or specialty");
+    final scrollable = find.descendant(
+      of: find.byType(PageView),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(body, 100, scrollable: scrollable.last);
+    expect(tester.getRect(body).bottom, lessThanOrEqualTo(568));
+  });
 }

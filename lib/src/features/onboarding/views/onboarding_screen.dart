@@ -93,39 +93,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               controller: _controller,
               itemCount: _pages.length,
               onPageChanged: (page) => setState(() => _page = page),
-              itemBuilder: (context, index) {
-                final page = _pages[index];
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      16.0.verticalSpacing,
-                      ExcludeSemantics(
-                        child: AspectRatio(
-                          aspectRatio: 200 / 170,
-                          child: SvgPicture.string(illustrations[index]),
-                        ),
-                      ),
-                      32.0.verticalSpacing,
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          page.title,
-                          style: context.textTheme.headlineMedium,
-                        ),
-                      ),
-                      10.0.verticalSpacing,
-                      Text(
-                        page.body,
-                        style: context.textTheme.bodyLarge!.copyWith(
-                          color: p.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+              itemBuilder: (context, index) => _Page(
+                title: _pages[index].title,
+                body: _pages[index].body,
+                illustration: illustrations[index],
+              ),
             ),
           ),
           Semantics(
@@ -163,6 +135,89 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One onboarding page. The illustration is decorative, so it gives way to
+/// the words: it shrinks as the text grows and is dropped once it would be
+/// tiny. If the words still don't fit, a scrollbar shows there is more below.
+class _Page extends StatefulWidget {
+  const _Page({
+    required this.title,
+    required this.body,
+    required this.illustration,
+  });
+
+  final String title;
+  final String body;
+  final String illustration;
+
+  @override
+  State<_Page> createState() => _PageState();
+}
+
+class _PageState extends State<_Page> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Larger text needs more of the page, so the art gets less of it.
+        final artHeight =
+            constraints.maxHeight * .45 / (textScale < 1 ? 1 : textScale);
+        return Scrollbar(
+          controller: _scroll,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                16.0.verticalSpacing,
+                if (artHeight >= 96) ...[
+                  ExcludeSemantics(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: artHeight),
+                        child: AspectRatio(
+                          aspectRatio: 200 / 170,
+                          child: SvgPicture.string(widget.illustration),
+                        ),
+                      ),
+                    ),
+                  ),
+                  32.0.verticalSpacing,
+                ],
+                Semantics(
+                  header: true,
+                  child: Text(
+                    widget.title,
+                    style: context.textTheme.headlineMedium,
+                  ),
+                ),
+                10.0.verticalSpacing,
+                Text(
+                  widget.body,
+                  style: context.textTheme.bodyLarge!.copyWith(color: p.muted),
+                ),
+                16.0.verticalSpacing,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
