@@ -37,6 +37,11 @@ class VisitCard extends ConsumerWidget {
     final canMove = appointment.canReschedule && provider.hasValue;
     final hasActions =
         appointment.canDelete || appointment.canCancel || canMove;
+    // At large text the avatar gives its width to the name, and the buttons
+    // stack so their labels don't break mid-word.
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
+    Widget action(Widget button) =>
+        largeText ? button : Expanded(child: button);
 
     return AppSurface(
       child: Column(
@@ -45,7 +50,7 @@ class VisitCard extends ConsumerWidget {
           Row(
             spacing: 12,
             children: [
-              InitialsAvatar(name: appointment.provider.name),
+              if (!largeText) InitialsAvatar(name: appointment.provider.name),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,12 +96,16 @@ class VisitCard extends ConsumerWidget {
           ],
           if (hasActions) ...[
             14.0.verticalSpacing,
-            Row(
+            Flex(
+              direction: largeText ? Axis.vertical : Axis.horizontal,
+              crossAxisAlignment: largeText
+                  ? CrossAxisAlignment.stretch
+                  : CrossAxisAlignment.center,
               spacing: 10,
               children: [
                 if (canMove)
-                  Expanded(
-                    child: FilledButton.tonal(
+                  action(
+                    FilledButton.tonal(
                       style: FilledButton.styleFrom(
                         backgroundColor: p.tint,
                         foregroundColor: p.text,
@@ -115,8 +124,8 @@ class VisitCard extends ConsumerWidget {
                     ),
                   ),
                 if (appointment.canDelete || appointment.canCancel)
-                  Expanded(
-                    child: OutlinedButton(
+                  action(
+                    OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
                       ),
