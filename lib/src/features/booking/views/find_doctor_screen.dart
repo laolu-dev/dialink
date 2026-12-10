@@ -203,6 +203,10 @@ class _FindDoctorScreenState extends ConsumerState<FindDoctorScreen> {
                     }
                     final provider = providers[index];
                     final chosen = twoPane && _chosen?.id == provider.id;
+                    // At large text the avatar gives its width to the words,
+                    // so they don't break mid-word.
+                    final largeText =
+                        MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
                     // One button per doctor, read as name then specialty.
                     return Semantics(
                       button: true,
@@ -220,7 +224,7 @@ class _FindDoctorScreenState extends ConsumerState<FindDoctorScreen> {
                         child: Row(
                           spacing: 12,
                           children: [
-                            InitialsAvatar(name: provider.name),
+                            if (!largeText) InitialsAvatar(name: provider.name),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
