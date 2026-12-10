@@ -11,6 +11,7 @@ import 'package:dialink/src/core/network/result.dart';
 import 'package:dialink/src/data/doctors/doctor_repository.dart';
 import 'package:dialink/src/data/doctors/models/provider_model.dart';
 import 'package:dialink/src/features/booking/views/find_doctor_screen.dart';
+import 'package:dialink/src/shared/widgets/initials_avatar.dart';
 
 ProviderModel _doctor(String first, String last, String specialty) =>
     ProviderModel(
@@ -76,7 +77,11 @@ class _Doctors extends DoctorRepository {
   }
 }
 
-Future<_Doctors> _pump(WidgetTester tester, [_Doctors? repo]) async {
+Future<_Doctors> _pump(
+  WidgetTester tester, [
+  _Doctors? repo,
+  double textScale = 1,
+]) async {
   final doctors = repo ?? _Doctors();
   await tester.binding.setSurfaceSize(const Size(390, 844));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -86,6 +91,12 @@ Future<_Doctors> _pump(WidgetTester tester, [_Doctors? repo]) async {
       overrides: [doctorRepoProvider.overrideWithValue(doctors)],
       child: MaterialApp(
         theme: buildTheme(AppThemeId.clinical, Brightness.light),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: const Scaffold(body: FindDoctorScreen()),
       ),
     ),
@@ -228,5 +239,17 @@ void main() {
     state = container.read(search).value!;
     expect(state.items, hasLength(25));
     expect(state.hasMore, isFalse);
+  });
+
+  testWidgets('at large text doctor cards drop the avatar for the words', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(find.byType(InitialsAvatar), findsNWidgets(3));
+
+    await _pump(tester, null, 2);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(InitialsAvatar), findsNothing);
+    expect(find.text('Dr. Tolu Ade'), findsOneWidget);
   });
 }
