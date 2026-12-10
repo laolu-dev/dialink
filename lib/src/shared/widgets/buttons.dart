@@ -39,26 +39,37 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
-/// A supporting action, full width.
+/// A supporting action, full width. While [loading], it shimmers like
+/// [PrimaryButton].
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
     super.key,
     required this.label,
     required this.onPressed,
+    this.loading = false,
     this.icon,
   });
 
   final String label;
   final VoidCallback? onPressed;
+  final bool loading;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton(
-        onPressed: onPressed,
-        child: _Label(label: label, icon: icon),
+        onPressed: loading ? () {} : onPressed,
+        child: loading
+            ? Shimmer(
+                label: '$label in progress',
+                base: p.text.withValues(alpha: .45),
+                highlight: p.text,
+                child: _Label(label: label, icon: icon),
+              )
+            : _Label(label: label, icon: icon),
       ),
     );
   }
