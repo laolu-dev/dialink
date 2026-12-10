@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:dialink/src/features/booking/widgets/slot_picker.dart';
 import 'package:dialink/src/shared/widgets/app_scaffold.dart';

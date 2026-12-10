@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:toastification/toastification.dart';
 
 import 'package:dialink/src/shared/utils/toasts.dart';
 
@@ -19,5 +21,25 @@ void main() {
 
   test('very long messages stop at 10 seconds', () {
     expect(Toasts.readingTime('word ' * 60), const Duration(seconds: 10));
+  });
+
+  // Toastification still builds on the legacy in-framework Material library;
+  // its toasts must keep rendering above the app's material_ui MaterialApp.
+  testWidgets('a toast still shows above the app', (tester) async {
+    await tester.pumpWidget(
+      const ToastificationWrapper(
+        child: MaterialApp(home: Scaffold(body: SizedBox.expand())),
+      ),
+    );
+    Toasts.error('That time was just booked by someone else.');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('That time was just booked by someone else.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    // Let it close.
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
   });
 }

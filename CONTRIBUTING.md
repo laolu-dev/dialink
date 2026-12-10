@@ -2,7 +2,7 @@
 
 ## Setup
 
-1. Install Flutter 3.47.5 (the version CI uses), Xcode and Android Studio.
+1. Install Flutter 3.50.2 (the version CI uses), Xcode and Android Studio.
 2. `flutter pub get`
 3. `dart run build_runner build --delete-conflicting-outputs`
 4. `cp env/dev.example.json env/dev.json`
