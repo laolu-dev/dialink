@@ -191,42 +191,48 @@ class _FindDoctorScreenState extends ConsumerState<FindDoctorScreen> {
                       );
                     }
                     final provider = providers[index];
-                    return AppSurface(
-                      padding: const EdgeInsets.all(14),
-                      selected: twoPane && _chosen?.id == provider.id,
-                      onTap: () => twoPane
-                          ? setState(() => _chosen = provider)
-                          : context.push(
-                              Routes.doctor(provider.id),
-                              extra: DoctorTimesArgs(provider: provider),
-                            ),
-                      child: Row(
-                        spacing: 12,
-                        children: [
-                          InitialsAvatar(name: provider.name),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  provider.name,
-                                  style: context.textTheme.titleMedium,
-                                ),
-                                Text(
-                                  [
-                                    provider.specialty,
-                                    if (provider.yearsExperience != null)
-                                      "${provider.yearsExperience} years' experience",
-                                  ].join(" · "),
-                                  style: context.textTheme.bodyMedium!.copyWith(
-                                    color: p.muted,
+                    final chosen = twoPane && _chosen?.id == provider.id;
+                    // One button per doctor, read as name then specialty.
+                    return Semantics(
+                      button: true,
+                      selected: twoPane ? chosen : null,
+                      hint: "See available times",
+                      child: AppSurface(
+                        padding: const EdgeInsets.all(14),
+                        selected: chosen,
+                        onTap: () => twoPane
+                            ? setState(() => _chosen = provider)
+                            : context.push(
+                                Routes.doctor(provider.id),
+                                extra: DoctorTimesArgs(provider: provider),
+                              ),
+                        child: Row(
+                          spacing: 12,
+                          children: [
+                            InitialsAvatar(name: provider.name),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    provider.name,
+                                    style: context.textTheme.titleMedium,
                                   ),
-                                ),
-                              ],
+                                  Text(
+                                    [
+                                      provider.specialty,
+                                      if (provider.yearsExperience != null)
+                                        "${provider.yearsExperience} years' experience",
+                                    ].join(" · "),
+                                    style: context.textTheme.bodyMedium!
+                                        .copyWith(color: p.muted),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          Icon(Iconsax.arrow_right_3, color: p.muted),
-                        ],
+                            Icon(Iconsax.arrow_right_3, color: p.muted),
+                          ],
+                        ),
                       ),
                     );
                   },
