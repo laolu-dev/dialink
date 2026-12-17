@@ -25,7 +25,7 @@ dependencies:
   talker_riverpod_logger: ^5.3.0
   talker_flutter: ^5.3.0
   toastification: ^3.2.2
-  uuid: ^4.5.1
+  uuid: ^4.7.0
   timezone: ^0.11.2
   shared_preferences: ^2.5.6
   google_sign_in: ^7.2.0
